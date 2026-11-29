@@ -110,7 +110,7 @@ The code is MIT. Images and sprites are all rights reserved; the ambient sounds 
 
 <details><summary><b>Was this made with AI?</b></summary>
 
-Yes, openly. A human sets direction and reviews every change; AI coding agents implement and verify. The plant artwork in `src/art` was made with an AI image tool. Details: [docs/HOW-WE-BUILD.md](docs/HOW-WE-BUILD.md) (Korean).
+Yes, openly. A human sets direction and reviews every change; AI coding agents (Claude Code, OpenAI Codex and Google Antigravity) implement and verify. The plant artwork in `src/art` was made with an AI image tool. Details: [docs/HOW-WE-BUILD.md](docs/HOW-WE-BUILD.md) (Korean).
 </details>
 
 ## License

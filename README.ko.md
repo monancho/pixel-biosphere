@@ -110,7 +110,7 @@ flowchart LR
 
 <details><summary><b>AI로 만들었나?</b></summary>
 
-그렇다. 사람이 방향을 정하고 모든 변경을 검토하며, AI 코딩 에이전트가 구현과 검증을 맡는다. `src/art`의 식물 원화는 AI 이미지 도구로 만들었다. 자세한 방식: [docs/HOW-WE-BUILD.md](docs/HOW-WE-BUILD.md)
+그렇다. 사람이 방향을 정하고 모든 변경을 검토하며, AI 코딩 에이전트(Claude Code, OpenAI Codex, Google Antigravity)가 구현과 검증을 맡는다. `src/art`의 식물 원화는 AI 이미지 도구로 만들었다. 자세한 방식: [docs/HOW-WE-BUILD.md](docs/HOW-WE-BUILD.md)
 </details>
 
 ## 라이선스
