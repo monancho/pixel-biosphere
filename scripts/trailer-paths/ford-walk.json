@@ -1,0 +1,7 @@
+{
+  "seed": "솔바람",
+  "keyframes": [
+    {"at": 0, "x": 86380, "y": 27097, "level": 0, "solar": 13, "timeSpeed": 1, "curve": "linear"},
+    {"at": 4, "x": 86716, "y": 27208, "level": 0, "timeSpeed": 1}
+  ]
+}

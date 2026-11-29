@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "terrainVersion": 10,
+  "sites": [
+    {
+      "id": "site-01",
+      "seed": "솔바람",
+      "x": 95847,
+      "y": 56722,
+      "reason": "완만한 둑",
+      "survey": {
+        "cell": 14173,
+        "streamSamples": 66,
+        "drySamples": 33,
+        "samples": 99,
+        "wetWidthPx": 217,
+        "forestWeight": 0.22695,
+        "bankGrade": 0.0012,
+        "elevationM": 49.5856,
+        "stepsToSea": 1,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-02",
+      "seed": "솔바람",
+      "x": 86597,
+      "y": 35454,
+      "reason": "급한 둑",
+      "survey": {
+        "cell": 8788,
+        "streamSamples": 18,
+        "drySamples": 81,
+        "samples": 99,
+        "wetWidthPx": 45,
+        "forestWeight": 0,
+        "bankGrade": 0.0086,
+        "elevationM": 1163.2106,
+        "stepsToSea": 23,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-03",
+      "seed": "솔바람",
+      "x": 96839,
+      "y": 27167,
+      "reason": "좁은 수로",
+      "survey": {
+        "cell": 6750,
+        "streamSamples": 18,
+        "drySamples": 81,
+        "samples": 99,
+        "wetWidthPx": 41,
+        "forestWeight": 0,
+        "bankGrade": 0.00852,
+        "elevationM": 702.12245,
+        "stepsToSea": null,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-04",
+      "seed": "솔바람",
+      "x": 101994,
+      "y": 53708,
+      "reason": "넓은 수로",
+      "survey": {
+        "cell": 13411,
+        "streamSamples": 85,
+        "drySamples": 14,
+        "samples": 99,
+        "wetWidthPx": 313,
+        "forestWeight": 0.00536,
+        "bankGrade": 0.00248,
+        "elevationM": 116.93252,
+        "stepsToSea": 1,
+        "riverRank": 2
+      }
+    },
+    {
+      "id": "site-05",
+      "seed": "솔바람",
+      "x": 42494,
+      "y": 63112,
+      "reason": "숲이 많은 물가",
+      "survey": {
+        "cell": 15657,
+        "streamSamples": 78,
+        "drySamples": 21,
+        "samples": 99,
+        "wetWidthPx": 225,
+        "forestWeight": 0.84798,
+        "bankGrade": 0.00221,
+        "elevationM": 135.55232,
+        "stepsToSea": 2,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-06",
+      "seed": "솔바람",
+      "x": 86673,
+      "y": 14860,
+      "reason": "개활지 물가",
+      "survey": {
+        "cell": 3668,
+        "streamSamples": 44,
+        "drySamples": 55,
+        "samples": 99,
+        "wetWidthPx": 165,
+        "forestWeight": 0,
+        "bankGrade": 0.00373,
+        "elevationM": 765.5443,
+        "stepsToSea": 3,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-07",
+      "seed": "솔바람",
+      "x": 250301,
+      "y": 64078,
+      "reason": "산지 상류",
+      "survey": {
+        "cell": 16116,
+        "streamSamples": 27,
+        "drySamples": 72,
+        "samples": 99,
+        "wetWidthPx": 93,
+        "forestWeight": 0,
+        "bankGrade": 0.00458,
+        "elevationM": 1456.27317,
+        "stepsToSea": 11,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-08",
+      "seed": "솔바람",
+      "x": 56803,
+      "y": 21025,
+      "reason": "해안 가까운 하류",
+      "survey": {
+        "cell": 5175,
+        "streamSamples": 57,
+        "drySamples": 42,
+        "samples": 99,
+        "wetWidthPx": 181,
+        "forestWeight": 0.83182,
+        "bankGrade": 0.00341,
+        "elevationM": 274.45402,
+        "stepsToSea": 1,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-09",
+      "seed": "솔바람",
+      "x": 232916,
+      "y": 73213,
+      "reason": "완만한 둑",
+      "survey": {
+        "cell": 18403,
+        "streamSamples": 85,
+        "drySamples": 14,
+        "samples": 99,
+        "wetWidthPx": 249,
+        "forestWeight": 0.80098,
+        "bankGrade": 0.00139,
+        "elevationM": 418.29991,
+        "stepsToSea": 2,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-10",
+      "seed": "솔바람",
+      "x": 9783,
+      "y": 70204,
+      "reason": "급한 둑",
+      "survey": {
+        "cell": 17417,
+        "streamSamples": 17,
+        "drySamples": 82,
+        "samples": 99,
+        "wetWidthPx": 61,
+        "forestWeight": 0.41922,
+        "bankGrade": 0.00803,
+        "elevationM": 961.45191,
+        "stepsToSea": 4,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-11",
+      "seed": "솔바람",
+      "x": 93610,
+      "y": 52696,
+      "reason": "좁은 수로",
+      "survey": {
+        "cell": 13147,
+        "streamSamples": 25,
+        "drySamples": 74,
+        "samples": 99,
+        "wetWidthPx": 53,
+        "forestWeight": 0.00192,
+        "bankGrade": 0.00733,
+        "elevationM": 1444.8262,
+        "stepsToSea": 4,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-12",
+      "seed": "솔바람",
+      "x": 9758,
+      "y": 78236,
+      "reason": "넓은 수로",
+      "survey": {
+        "cell": 19465,
+        "streamSamples": 87,
+        "drySamples": 12,
+        "samples": 99,
+        "wetWidthPx": 301,
+        "forestWeight": 0.69729,
+        "bankGrade": 0.00337,
+        "elevationM": 207.0099,
+        "stepsToSea": 2,
+        "riverRank": 2
+      }
+    }
+  ]
+}

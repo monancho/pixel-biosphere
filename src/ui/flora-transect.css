@@ -1,0 +1,11 @@
+.flora-transect{margin-top:.65rem}
+.flora-transect summary{cursor:pointer;font-weight:600}
+.flora-transect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;max-width:900px;margin:.65rem 0}
+.flora-transect-grid figure{margin:0;min-width:0}
+.flora-transect-grid canvas{display:block;max-width:100%;width:100%;height:auto;cursor:crosshair}
+.flora-transect-grid figure:first-child canvas{image-rendering:pixelated}
+.flora-transect-grid figcaption{font-size:.8rem;color:#bfceb9;margin-top:.25rem}
+.flora-transect-legend{display:flex;gap:.2rem .65rem;flex-wrap:wrap}
+.flora-transect-legend span::before{content:'';display:inline-block;width:.8rem;border-top:2px solid currentColor;margin-right:.25rem;vertical-align:middle}
+.flora-site-heading{font-weight:600}
+@media(max-width:700px){.flora-transect-grid{grid-template-columns:minmax(0,1fr);gap:.55rem}}

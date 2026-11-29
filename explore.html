@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Biosphere · procedural planet in your browser</title>
+  <meta name="description" content="A proof of concept: a procedural pixel-art planet you can zoom from orbit down to a single riverbank, generated live in your browser with WebGPU.">
+  <link rel="canonical" href="https://monancho.github.io/pixel-biosphere/">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pixel Biosphere">
+  <meta property="og:description" content="Zoom from orbit to a single riverbank on a procedural pixel-art planet. Runs in your browser with WebGPU.">
+  <meta property="og:url" content="https://monancho.github.io/pixel-biosphere/">
+  <meta property="og:image" content="https://monancho.github.io/pixel-biosphere/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="A pixel-art planet, a regional map and a forest riverbank side by side">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    main[data-capture="1"] { display: block; height: 100dvh; min-height: 0; padding: 0; background: #000; }
+    main[data-capture="1"] #viewport {
+      height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; background: #000;
+    }
+    main[data-capture="1"] :is(header, footer, #loading, #start-preview, #gpu-fallback, #sound) { display: none; }
+  </style>
+</head>
+<body>
+  <main data-state="loading" data-build="%MODE%">
+    <header>
+      <h1>Pixel Biosphere</h1>
+      <div class="tools">
+        <label for="place">Places</label>
+        <select id="place"></select>
+        <button id="globe" type="button">Globe</button>
+        <button id="ground" type="button">Ground</button>
+      </div>
+      <details id="field-controls">
+        <summary>Light &amp; weather</summary>
+        <div class="lighting">
+          <label for="solar-hour">Local solar time</label>
+          <input id="solar-hour" type="number" min="0" max="23.99" step="0.01" value="12">
+          <label for="time-speed">Time speed</label>
+          <select id="time-speed">
+            <option value="0.5">0.5× · 12 min per day</option>
+            <option value="1" selected>1× · 6 min per day</option>
+            <option value="2">2× · 3 min per day</option>
+            <option value="4">4× · 90 sec per day</option>
+          </select>
+          <button id="time-pause" type="button" aria-pressed="false">Pause time</button>
+          <label><input id="waves" type="checkbox" checked> Waves</label>
+          <label><input id="wind" type="checkbox" checked> Wind</label>
+          <output id="weather-state" aria-live="off"></output>
+        </div>
+      </details>
+    </header>
+    <div id="viewport">
+      <canvas id="scene" width="320" height="232" tabindex="0" aria-label="Planet exploration map"></canvas>
+      <img id="start-preview" src="./src/engine/demo-start.png" width="320" height="232" alt="" hidden>
+      <p id="loading" role="status">Loading exploration view…</p>
+      <button id="sound" type="button" aria-label="Sound" aria-pressed="false" aria-keyshortcuts="M" title="Turn sound on (M)" hidden>
+        Sound <span aria-hidden="true">off</span>
+      </button>
+      <figure id="gpu-fallback" hidden>
+        <img width="320" height="232" alt="A zoom from the globe to a forest ford">
+        <figcaption>Live exploration requires WebGPU and hardware acceleration.</figcaption>
+      </figure>
+    </div>
+    <footer>
+      <output id="position"></output>
+      <p>Move with arrow keys or WASD · Hold Shift to move faster · Zoom with E / Q or the scroll wheel</p>
+    </footer>
+  </main>
+  <script>
+    const query = new URLSearchParams(location.search)
+    const main = document.querySelector('main')
+    if (query.get('capture') === '1') {
+      main.dataset.capture = '1'
+    } else if (main.dataset.build === 'pages' &&
+        !['seed', 'x', 'y', 'level', 'solar'].some(key => query.has(key))) {
+      document.querySelector('#start-preview').hidden = false
+    }
+  </script>
+  <script type="module" src="./src/engine/explore.ts"></script>
+</body>
+</html>

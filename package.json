@@ -1,0 +1,30 @@
+{
+  "name": "pixel-biosphere",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node scripts/package-static.mjs && node scripts/package-field.mjs",
+    "bake:demo": "node scripts/bake-demo.mjs",
+    "build:pages": "vite build --mode pages",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts scripts/progress-merge.test.mjs scripts/progress-index.test.mjs scripts/art-consistency.test.mjs",
+    "lint": "oxlint src scripts tests",
+    "check": "tsc --noEmit && node scripts/build-art.mjs --check && npm run lint && npm test && npm run build",
+    "eval": "node scripts/eval.ts",
+    "art": "node scripts/build-art.mjs",
+    "ford-audit": "node scripts/ford-audit/cli.mjs",
+    "test:ford-audit": "node --test scripts/ford-audit/audit.test.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "oxlint": "1.94.0",
+    "playwright-core": "1.65.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,82 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  color: #e3e8dd;
+  background: #0c1417;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+main {
+  min-height: 100dvh;
+  padding: 16px clamp(12px, 3vw, 48px);
+  display: grid;
+  grid-template-rows: auto minmax(236px, 1fr) auto;
+  gap: 12px;
+}
+
+header, footer, .tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+header, footer { justify-content: space-between; }
+h1 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: .015em; }
+output, footer p { margin: 0; color: #acb9ae; font-size: .875rem; }
+output { font-variant-numeric: tabular-nums; }
+
+button, select {
+  font: inherit;
+  color: inherit;
+  background: #192527;
+  border: 1px solid #415453;
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+button { cursor: pointer; }
+button:hover, select:hover { background: #223538; }
+:focus-visible { outline: 2px solid #d7ba7a; outline-offset: 2px; }
+
+#field-controls { flex-basis: 100%; }
+#field-controls summary { width: fit-content; cursor: pointer; }
+.lighting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 10px 2px; }
+.lighting input[type="number"] { width: 5em; font: inherit; padding: 4px; }
+
+#viewport {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: visible;
+  background: #080f14;
+}
+canvas { display: block; image-rendering: pixelated; }
+#scene, #start-preview, #gpu-fallback { grid-area: 1 / 1; }
+#start-preview { max-width: 100%; height: auto; image-rendering: pixelated; pointer-events: none; }
+main[data-state="unsupported"] #scene,
+main[data-state="unsupported"] .tools,
+main[data-state="unsupported"] #field-controls,
+main[data-state="unsupported"] footer { display: none; }
+#gpu-fallback { margin: 0; padding: 16px; text-align: center; }
+#gpu-fallback img { width: min(100%, 640px); height: auto; display: block; image-rendering: pixelated; }
+#gpu-fallback figcaption { margin-top: 12px; }
+#loading {
+  position: absolute;
+  bottom: 10px;
+  margin: 0;
+  padding: 6px 10px;
+  max-width: calc(100% - 20px);
+  color: #e1e8de;
+  background: #101a1dee;
+  border: 1px solid #415453;
+  font-size: .875rem;
+  pointer-events: none;
+}
+#sound { position: absolute; inset: 10px 10px auto auto; font-size: .875rem; }
+#sound[aria-pressed="true"] { border-color: #a7bb9c; background: #293b32; }
+
+@media (max-width: 380px) {
+  main { padding-inline: 0; }
+  header, footer { padding-inline: 12px; }
+}

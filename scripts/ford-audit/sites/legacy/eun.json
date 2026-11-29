@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "terrainVersion": 10,
+  "sites": [
+    {
+      "id": "site-01",
+      "seed": "은모래",
+      "x": 152994,
+      "y": 71178,
+      "reason": "완만한 둑",
+      "survey": {
+        "cell": 17813,
+        "streamSamples": 64,
+        "drySamples": 35,
+        "samples": 99,
+        "wetWidthPx": 237,
+        "forestWeight": 0.56507,
+        "bankGrade": 0.00112,
+        "elevationM": 209.95893,
+        "stepsToSea": 2,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-02",
+      "seed": "은모래",
+      "x": 107971,
+      "y": 93802,
+      "reason": "급한 둑",
+      "survey": {
+        "cell": 23401,
+        "streamSamples": 15,
+        "drySamples": 84,
+        "samples": 99,
+        "wetWidthPx": 61,
+        "forestWeight": 0.01352,
+        "bankGrade": 0.00827,
+        "elevationM": 1638.08604,
+        "stepsToSea": 6,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-03",
+      "seed": "은모래",
+      "x": 212338,
+      "y": 53735,
+      "reason": "좁은 수로",
+      "survey": {
+        "cell": 13519,
+        "streamSamples": 18,
+        "drySamples": 81,
+        "samples": 99,
+        "wetWidthPx": 45,
+        "forestWeight": 0.1433,
+        "bankGrade": 0.00787,
+        "elevationM": 771.89013,
+        "stepsToSea": 9,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-04",
+      "seed": "은모래",
+      "x": 97868,
+      "y": 91775,
+      "reason": "넓은 수로",
+      "survey": {
+        "cell": 22879,
+        "streamSamples": 78,
+        "drySamples": 21,
+        "samples": 99,
+        "wetWidthPx": 353,
+        "forestWeight": 0.40159,
+        "bankGrade": 0.00341,
+        "elevationM": 136.75737,
+        "stepsToSea": 1,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-05",
+      "seed": "은모래",
+      "x": 81531,
+      "y": 62937,
+      "reason": "숲이 많은 물가",
+      "survey": {
+        "cell": 15695,
+        "streamSamples": 59,
+        "drySamples": 40,
+        "samples": 99,
+        "wetWidthPx": 165,
+        "forestWeight": 0.87835,
+        "bankGrade": 0.0036,
+        "elevationM": 378.31202,
+        "stepsToSea": 3,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-06",
+      "seed": "은모래",
+      "x": 203209,
+      "y": 26077,
+      "reason": "개활지 물가",
+      "survey": {
+        "cell": 6598,
+        "streamSamples": 36,
+        "drySamples": 63,
+        "samples": 99,
+        "wetWidthPx": 93,
+        "forestWeight": 0,
+        "bankGrade": 0.0061,
+        "elevationM": 318.57003,
+        "stepsToSea": 2,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-07",
+      "seed": "은모래",
+      "x": 107133,
+      "y": 92655,
+      "reason": "산지 상류",
+      "survey": {
+        "cell": 23144,
+        "streamSamples": 47,
+        "drySamples": 52,
+        "samples": 99,
+        "wetWidthPx": 101,
+        "forestWeight": 0.02732,
+        "bankGrade": 0.00485,
+        "elevationM": 1634.86829,
+        "stepsToSea": 5,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-08",
+      "seed": "은모래",
+      "x": 59937,
+      "y": 38380,
+      "reason": "해안 가까운 하류",
+      "survey": {
+        "cell": 9530,
+        "streamSamples": 84,
+        "drySamples": 15,
+        "samples": 99,
+        "wetWidthPx": 249,
+        "forestWeight": 0,
+        "bankGrade": 0.00316,
+        "elevationM": 804.16156,
+        "stepsToSea": 1,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-09",
+      "seed": "은모래",
+      "x": 105047,
+      "y": 86406,
+      "reason": "완만한 둑",
+      "survey": {
+        "cell": 21606,
+        "streamSamples": 49,
+        "drySamples": 50,
+        "samples": 99,
+        "wetWidthPx": 169,
+        "forestWeight": 0.07903,
+        "bankGrade": 0.00138,
+        "elevationM": 60.46757,
+        "stepsToSea": 1,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-10",
+      "seed": "은모래",
+      "x": 105891,
+      "y": 91589,
+      "reason": "급한 둑",
+      "survey": {
+        "cell": 22887,
+        "streamSamples": 28,
+        "drySamples": 71,
+        "samples": 99,
+        "wetWidthPx": 57,
+        "forestWeight": 0.05682,
+        "bankGrade": 0.00816,
+        "elevationM": 1557.83891,
+        "stepsToSea": 4,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-11",
+      "seed": "은모래",
+      "x": 204418,
+      "y": 49796,
+      "reason": "좁은 수로",
+      "survey": {
+        "cell": 12487,
+        "streamSamples": 29,
+        "drySamples": 70,
+        "samples": 99,
+        "wetWidthPx": 53,
+        "forestWeight": 0,
+        "bankGrade": 0.00803,
+        "elevationM": 357.76384,
+        "stepsToSea": 2,
+        "riverRank": 1
+      }
+    },
+    {
+      "id": "site-12",
+      "seed": "은모래",
+      "x": 36474,
+      "y": 47681,
+      "reason": "넓은 수로",
+      "survey": {
+        "cell": 11811,
+        "streamSamples": 85,
+        "drySamples": 14,
+        "samples": 99,
+        "wetWidthPx": 349,
+        "forestWeight": 0,
+        "bankGrade": 0.00281,
+        "elevationM": 258.67796,
+        "stepsToSea": 5,
+        "riverRank": 2
+      }
+    }
+  ]
+}
