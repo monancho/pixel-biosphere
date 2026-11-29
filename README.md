@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="screenshots/logo.png" width="96" alt="Pixel Biosphere logo: a small pixel-art planet with clouds">
+<img src="screenshots/logo.gif" width="120" alt="Pixel Biosphere logo: a small pixel-art planet with clouds">
 
 # Pixel Biosphere
 

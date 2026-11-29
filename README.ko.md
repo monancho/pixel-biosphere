@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="screenshots/logo.png" width="96" alt="구름이 낀 작은 픽셀 아트 행성 로고">
+<img src="screenshots/logo.gif" width="120" alt="구름이 낀 작은 픽셀 아트 행성 로고">
 
 # Pixel Biosphere
 
