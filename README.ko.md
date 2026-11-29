@@ -15,13 +15,9 @@
 ![WebGPU](https://img.shields.io/badge/renderer-WebGPU-2f5f8f)
 ![Status: proof of concept](https://img.shields.io/badge/status-proof%20of%20concept-8a6d2f)
 
-<a href="https://monancho.github.io/pixel-biosphere/"><img src="screenshots/zoom.gif" alt="지구본에서 숲속 여울까지 브라우저에서 실시간으로 생성하며 확대하는 화면" width="640"></a>
+<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="YouTube에서 트레일러 보기" width="760"></a>
 
-<sub>녹화 영상이 아니다. 브라우저에서 행성을 생성·렌더링하며 궤도에서 강가까지 한 번에 확대한 화면이다.</sub>
-
-<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="YouTube에서 트레일러 보기" width="480"></a>
-
-<sub>▶ <a href="https://youtu.be/bp2Saqk6pbA">1분 트레일러 보기</a></sub>
+<sub>▶ 1분 트레일러. 모든 장면은 브라우저 데모에서 그대로 촬영했다.</sub>
 
 </div>
 

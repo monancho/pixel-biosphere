@@ -15,13 +15,9 @@
 ![WebGPU](https://img.shields.io/badge/renderer-WebGPU-2f5f8f)
 ![Status: proof of concept](https://img.shields.io/badge/status-proof%20of%20concept-8a6d2f)
 
-<a href="https://monancho.github.io/pixel-biosphere/"><img src="screenshots/zoom.gif" alt="Zooming from the globe down to a forest ford, generated live in the browser" width="640"></a>
+<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="Watch the trailer on YouTube" width="760"></a>
 
-<sub>Not a video. A planet generated and rendered in the browser, from orbit to riverbank in one continuous zoom.</sub>
-
-<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="Watch the trailer on YouTube" width="480"></a>
-
-<sub>▶ <a href="https://youtu.be/bp2Saqk6pbA">Watch the 1-minute trailer</a></sub>
+<sub>▶ Watch the 1-minute trailer. Everything in it was captured from the browser demo.</sub>
 
 </div>
 
