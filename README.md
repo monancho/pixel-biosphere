@@ -19,6 +19,10 @@
 
 <sub>Not a video. A planet generated and rendered in the browser, from orbit to riverbank in one continuous zoom.</sub>
 
+<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="Watch the trailer on YouTube" width="480"></a>
+
+<sub>▶ <a href="https://youtu.be/bp2Saqk6pbA">Watch the 1-minute trailer</a></sub>
+
 </div>
 
 ## What this is

@@ -19,6 +19,10 @@
 
 <sub>녹화 영상이 아니다. 브라우저에서 행성을 생성·렌더링하며 궤도에서 강가까지 한 번에 확대한 화면이다.</sub>
 
+<a href="https://youtu.be/bp2Saqk6pbA"><img src="screenshots/trailer.png" alt="YouTube에서 트레일러 보기" width="480"></a>
+
+<sub>▶ <a href="https://youtu.be/bp2Saqk6pbA">1분 트레일러 보기</a></sub>
+
 </div>
 
 ## 무엇인가
