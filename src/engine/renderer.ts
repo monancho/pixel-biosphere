@@ -18,11 +18,12 @@ import {WEATHER_MAP} from './weather.ts'
 import {atlasLevels} from './demo-format.ts'
 import {CAPTURE_TILE_CAPACITY,TILE_CAPACITY} from './explore-view.ts'
 
-const FIELD_CAPACITY=12
-const MAX_INSTANCES=256,FLOATS=11
+const FIELD_CAPACITY=16,CAPTURE_FIELD_CAPACITY=12
+const MAX_INSTANCES=256,FLOATS=24
 const TextureUsage={copySource:1,copyDestination:2,textureBinding:4,renderAttachment:16}
 const BufferUsage={mapRead:1,copySource:4,copyDestination:8,vertex:32,uniform:64,queryResolve:512}
 export type DrawTile={id:string;rect:Rect;width:number;rows:number;flip?:boolean;fade?:number;
+  opacity?:number;edges?:[number,number,number,number];neighbors?:string[];
   field?:{left:number;top:number;level:0|1|2};region?:{level:number};cell?:Pick<TileKey,'x'|'y'>}
 
 function tileSlots(capacity:number){
@@ -161,6 +162,7 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
   const rgba='rgba8unorm'
   const usage=TextureUsage.textureBinding|TextureUsage.copyDestination
   const tileCapacity=capture?CAPTURE_TILE_CAPACITY:TILE_CAPACITY
+  const fieldCapacity=capture?CAPTURE_FIELD_CAPACITY:FIELD_CAPACITY
   const texture=device.createTexture({
     size:{width:Math.max(TILE,VIEW_WIDTH),height:TILE,depthOrArrayLayers:tileCapacity},format:rgba,usage,
   })
@@ -173,7 +175,7 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
   const initialMap=device.createTexture({size:GLOBE_MAP,format:rgba,usage})
   const weather=device.createTexture({size:{...WEATHER_MAP,depthOrArrayLayers:CLOUD_SLOTS},format:rgba,usage})
   const fields=device.createTexture({
-    size:{width:FIELD_SIDE,height:FIELD_SIDE,depthOrArrayLayers:FIELD_CAPACITY*FIELD_LAYERS},format:rgba,usage,
+    size:{width:FIELD_SIDE,height:FIELD_SIDE,depthOrArrayLayers:fieldCapacity*FIELD_LAYERS},format:rgba,usage,
   })
   const layers=[0,1,2].map(()=>device.createTexture({
     size:screen,format:rgba,usage:TextureUsage.textureBinding|TextureUsage.renderAttachment,
@@ -190,8 +192,9 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
   const [tilePipeline,screenPipeline]=await Promise.all([
     device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint:'tileVertex',...screenConstants,buffers:[{
       arrayStride:FLOATS*4,stepMode:'instance',attributes:[
-        {shaderLocation:0,offset:0,format:'float32x4'},{shaderLocation:1,offset:16,format:'float32x3'},
-        {shaderLocation:2,offset:28,format:'float32x4'},
+        {shaderLocation:0,offset:0,format:'float32x4'},{shaderLocation:1,offset:16,format:'float32x4'},
+        {shaderLocation:2,offset:32,format:'float32x4'},{shaderLocation:3,offset:48,format:'float32x4'},
+        {shaderLocation:4,offset:64,format:'float32x4'},{shaderLocation:5,offset:80,format:'float32x4'},
       ],
     }]},fragment:{module,entryPoint:'tileFragment',targets:[{format:rgba}]}}),
     device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint:'screenVertex'},
@@ -211,7 +214,7 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
       {binding:9,resource:previousWorld.createView()},{binding:10,resource:tileView},
       {binding:11,resource:regionSlots.createView({dimension:'2d-array'})}]})
   const profile=timed?timer(device,onTiming):undefined
-  const tiles=tileSlots(tileCapacity),near=tileSlots(FIELD_CAPACITY)
+  const tiles=tileSlots(tileCapacity),near=tileSlots(fieldCapacity)
   const mipId=(id:string)=>id+':mip'
   const regionId=(id:string)=>id+':region'
 
@@ -255,16 +258,23 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
 
   function record(items:DrawTile[],offset:number){
     let count=0
-    for(const {id,rect,width,rows,flip,field,region,fade} of items){
+    for(const {id,rect,width,rows,flip,field,region,fade,opacity,edges,neighbors} of items){
       const slot=field?.level===0?near.use(id):tiles.use(field?mipId(id):region?regionId(id):id)
       if(slot===undefined)continue
       const start=offset+count*FLOATS
       data[start]=rect.left;data[start+1]=rect.top;data[start+2]=rect.width;data[start+3]=rect.height
       data[start+4]=width;data[start+5]=flip?-rows:rows
       data[start+6]=slot*(field?.level===0?FIELD_LAYERS:1)
-      data[start+7]=field?.left??0;data[start+8]=field?.top??0
-      data[start+9]=field?field.level+1:region?4+region.level-(GLOBAL_REGION-2):0
-      data[start+10]=fade??1
+      data[start+7]=opacity??-1
+      data[start+8]=field?.left??0;data[start+9]=field?.top??0
+      data[start+10]=field?field.level+1:region?4+region.level-(GLOBAL_REGION-2):0
+      data[start+11]=fade??1
+      if(edges)data.set(edges,start+12)
+      else data.fill(1,start+12,start+16)
+      data.fill(-1,start+16,start+24)
+      if(neighbors)for(const [i,neighbor] of neighbors.entries()){
+        data[start+16+i]=tiles.use(mipId(neighbor))??-1
+      }
       if(++count===MAX_INSTANCES)break
     }
     return count
@@ -272,7 +282,7 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
 
   const stride=MAX_INSTANCES*FLOATS
   let counts=[0,0,0]
-  function setTiles(fine:DrawTile[],coarse:DrawTile[],fallback:DrawTile[],blend:number,arrival:number,level:number){
+  function setTiles(fine:DrawTile[],coarse:DrawTile[],fallback:DrawTile[],blend:number,arrival:number,level:number,local=false){
     if(level>MORPH_END&&level<GLOBAL_REGION){
       regionData.fill(0)
       for(const [layer,items] of [fine,coarse,fallback].entries()){
@@ -294,7 +304,7 @@ export async function createRenderer(canvas:HTMLCanvasElement,onError:(message:s
     }
     screenUniform[0]=blend
     screenUniform[1]=arrival
-    screenUniform[2]=Number(fallback.length>0)
+    screenUniform[2]=Number(fallback.length>0)+2*Number(local)
   }
 
   function draw(frame:FieldFrame,globe:GlobeFrame,worldMix:number,captureWorld:boolean,measure=false){

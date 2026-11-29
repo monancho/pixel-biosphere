@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {cameraFlight,cameraVelocity,surfaceRay,zoomAtCursor} from '../src/engine/camera-motion.ts'
+import {cameraFlight,cameraVelocity,dragCamera,surfaceRay,zoomAtCursor} from '../src/engine/camera-motion.ts'
 import {longitudeScale} from '../src/engine/globe-frame.ts'
 import {sampleWeather,weatherLabel,weatherPair,weatherPhase,WEATHER_MAP} from '../src/engine/weather.ts'
 import {surfacePoint,WORLD_HEIGHT,WORLD_WIDTH} from '../src/engine/grid.ts'
@@ -41,6 +41,30 @@ test('지역 구면과 평면을 오갈 때 커서 아래 같은 지점을 유�
     assert.ok(Math.abs(Math.sin(ray.lon-anchor.lon))<1e-7)
     assert.ok(Math.abs(ray.lat-anchor.lat)<1e-7)
   }
+})
+
+test('근경과 지역 드래그는 같은 세계 지점을 새 포인터 위치로 옮긴다',()=>{
+  const from={x:27,y:-16},to={x:74,y:32}
+  for(const level of [0,1,4]){
+    const old={x:86476,y:27148,level},next=dragCamera(old,from,to)
+    const scale=2**level
+    assert.ok(Math.abs(old.x+from.x*scale*longitudeScale(old)-next.x-to.x*scale*longitudeScale(next))<1e-8)
+    assert.equal(old.y+from.y*scale,next.y+to.y*scale)
+  }
+  const edge={x:20,y:24000,level:0}
+  assert.equal(dragCamera(edge,{x:0,y:0},{x:30,y:0}).x,WORLD_WIDTH-10)
+})
+
+test('지구본 드래그와 핀치는 포인터 아래 구면 좌표를 고정한다',()=>{
+  const old={x:86476,y:27148,level:11},from={x:0,y:0},to={x:43,y:19}
+  const expected=surfaceRay(old,from)!
+  for(const level of [11,10.3,4.25,3]){
+    const next=dragCamera(old,from,to,level),ray=surfaceRay(next,to)!
+    assert.ok(Math.abs(ray.lat-expected.lat)<1e-7)
+    assert.ok(Math.abs(ray.lon-expected.lon)<1e-7)
+  }
+  const outside=dragCamera(old,{x:130,y:0},{x:151,y:0})
+  assert.ok(outside.x<old.x&&outside.level===11)
 })
 
 test('날씨는 같은 시드와 시각에 동일하고 시간 구간 경계에서 이어진다',()=>{

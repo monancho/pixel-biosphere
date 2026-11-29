@@ -5,6 +5,40 @@ export const CAPTURE_VIEW={width:384,height:216}
 export const TILE_CAPACITY=96
 export const CAPTURE_TILE_CAPACITY=128
 
+// 현재 속도로 내다보되, 빠른 이동에도 화면 폭보다 가깝게 표본을 잡는다.
+export function terrainLookahead(camera:Camera,vx:number,vy:number,horizon=3.2){
+  const speed=Math.hypot(vx,vy)
+  if(speed<8)return []
+  const scale=2**camera.level
+  const step=Math.min(.55,152/speed)
+  const count=Math.min(20,Math.ceil(horizon/step))
+  return Array.from({length:count},(_,i)=>{
+    const seconds=step*(i+1)
+    return {seconds,camera:{...camera,x:camera.x+vx*seconds*scale,y:camera.y+vy*seconds*scale}}
+  })
+}
+
+type FadeRect={rect:{left:number;top:number;width:number;height:number};opacity?:number}
+export function terrainEdges(tile:FadeRect,tiles:FadeRect[],view:{width:number;height:number}):[number,number,number,number]{
+  const {left,top,width,height}=tile.rect,right=left+width,bottom=top+height
+  const epsilon=1e-5
+  const sides:[number,number,number,number]=[
+    Number(left<=epsilon),Number(top<=epsilon),Number(right>=view.width-epsilon),Number(bottom>=view.height-epsilon),
+  ]
+  for(const {rect:r,opacity=1} of tiles){
+    if(r===tile.rect)continue
+    if(r.top<bottom-epsilon&&r.top+r.height>top+epsilon){
+      if(Math.abs(r.left+r.width-left)<epsilon)sides[0]=opacity
+      if(Math.abs(r.left-right)<epsilon)sides[2]=opacity
+    }
+    if(r.left<right-epsilon&&r.left+r.width>left+epsilon){
+      if(Math.abs(r.top+r.height-top)<epsilon)sides[1]=opacity
+      if(Math.abs(r.top-bottom)<epsilon)sides[3]=opacity
+    }
+  }
+  return sides
+}
+
 export function fitsFieldMips(camera:Camera,view:{width:number;height:number},capacity:number){
   const width=view.width*longitudeScale(camera)*2**camera.level/TILE
   const height=view.height*2**camera.level/TILE

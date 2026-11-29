@@ -235,7 +235,7 @@ fn solarLight(altitude: f32) -> vec3f {
   return mix(vec3f(1.), lit * tint, min(globe.motion.y, 1.));
 }
 
-fn globeColor(pixel: vec2f, ray: vec3f) -> vec4f {
+fn globeColor(pixel: vec2f, ray: vec3f, aligned: bool) -> vec4f {
   let offset = pixel - screenSize() * .5;
   let radial = length(offset) * globe.camera.w;
   let flat = globe.surface.x;
@@ -244,8 +244,8 @@ fn globeColor(pixel: vec2f, ray: vec3f) -> vec4f {
   let sky = space(pixel) + vec3f(.035, .090, .150) * edge;
   if(disk <= 0.){return vec4f(sky, 1.);}
 
-  let fromAtlas = globe.surface.y > arrivalThreshold(pixel);
-  let sampleAngle = select(globe.fallbackAngle.y, globe.fallbackAngle.x, fromAtlas);
+  let fromAtlas = globe.surface.y > select(arrivalThreshold(pixel), 0., aligned);
+  let sampleAngle = select(select(globe.fallbackAngle.y, globe.fallbackAngle.x, fromAtlas), globe.camera.w, aligned);
   var address = fold(addressAt(pixel, sampleAngle));
   var n = flatNormal(address);
   if(flat < 1.){
@@ -263,8 +263,14 @@ fn globeColor(pixel: vec2f, ray: vec3f) -> vec4f {
     let level = i32(floor(lod)) + select(0, 1, fract(lod) > arrivalThreshold(pixel + vec2f(2., 1.)));
     let globeSize = vec2i(textureDimensions(planetMap, level));
     let coord = clamp(vec2i(vec2f(fract(address.x), address.y) * vec2f(globeSize)), vec2i(0), globeSize - 1);
-    let color = textureLoad(planetMap, coord, level);
-    base = mix(base, color.rgb, color.a);
+    if(aligned){
+      let halfRow = .5 / f32(globeSize.y);
+      let color = textureSampleLevel(planetMap, globeSampler, vec2f(address.x, clamp(address.y, halfRow, 1. - halfRow)), 0.);
+      base = mix(base, color.rgb, color.a * globe.surface.y);
+    }else{
+      let color = textureLoad(planetMap, coord, level);
+      base = mix(base, color.rgb, color.a);
+    }
   }
 
   let light = dot(n, globe.sun.xyz);

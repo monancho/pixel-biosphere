@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {fieldCoordinate} from '../src/core/field-camera.ts'
 import {surfaceRay} from '../src/engine/camera-motion.ts'
-import {CAPTURE_TILE_CAPACITY,CAPTURE_VIEW,fitsFieldMips,sphericalViewTiles,viewTiles} from '../src/engine/explore-view.ts'
+import {CAPTURE_TILE_CAPACITY,CAPTURE_VIEW,fitsFieldMips,sphericalViewTiles,terrainEdges,terrainLookahead,viewTiles} from '../src/engine/explore-view.ts'
 import {longitudeScale} from '../src/engine/globe-frame.ts'
 import {
   WORLD_HEIGHT,WORLD_WIDTH,TILE,LAST_REGION,VIEW_WIDTH,VIEW_HEIGHT,
@@ -94,6 +94,24 @@ test('촬영 캐시는 가로 시야가 넓으면 L2 근경 축소본 대신 지
       .map(({key})=>jobId({kind:'tile',key}))).size)
     assert.ok(required[0]+required[1]<=CAPTURE_TILE_CAPACITY)
   }
+})
+
+test('이동 예측은 속도와 방향을 따르고 경도를 넘는 조각도 정준화한다',()=>{
+  const camera={x:WORLD_WIDTH-100,y:27000,level:0}
+  const slow=terrainLookahead(camera,96,0),fast=terrainLookahead(camera,384,0)
+  assert.equal(terrainLookahead(camera,0,0).length,0)
+  assert.ok(fast.at(-1)!.camera.x-camera.x>3*(slow.at(-1)!.camera.x-camera.x))
+  assert.ok(visibleTiles('솔바람',0,fast[1].camera).some(({key})=>key.x===0))
+  assert.ok(terrainLookahead(camera,-96,96).every(({camera:p})=>p.x<camera.x&&p.y>camera.y))
+})
+
+test('조각 경계는 보이는 이웃의 도착 비중을 사용하고 화면 밖은 가리지 않는다',()=>{
+  const a={rect:{left:-60,top:-12,width:256,height:256},opacity:1}
+  const b={rect:{left:196,top:-12,width:256,height:256},opacity:.4}
+  const view={width:320,height:232}
+  assert.deepEqual(terrainEdges(a,[a],view),[1,1,0,1])
+  assert.deepEqual(terrainEdges(a,[a,b],view),[1,1,.4,1])
+  assert.deepEqual(terrainEdges(b,[a,b],view),[1,1,1,1])
 })
 
 test('구면과 전환 구간의 시야에 드는 조각은 극과 날짜변경선을 지나도 한 번씩 예약된다',()=>{

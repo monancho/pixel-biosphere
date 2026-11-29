@@ -72,6 +72,35 @@ export function zoomAtCursor(camera:Camera,level:number,offset:Offset){
   return {...next,x:mod(next.x,WORLD_WIDTH),y:mod(next.y,2*WORLD_HEIGHT)}
 }
 
+export function dragCamera(camera:Camera,from:Offset,to:Offset,level=camera.level){
+  const oldScale=2**camera.level,nextScale=2**level
+  const next={x:camera.x,y:camera.y+from.y*oldScale-to.y*nextScale,level}
+  next.x+=from.x*oldScale*longitudeScale(camera)-to.x*nextScale*longitudeScale(next)
+  if(Math.max(camera.level,level)>MORPH_END){
+    const before=globeProjection(camera.level).angle,after=globeProjection(level).angle
+    const fallback={x:camera.x+(from.x*before-to.x*after)*WORLD_WIDTH/tau,
+      y:camera.y+(from.y*before-to.y*after)*WORLD_HEIGHT/Math.PI,level}
+    const anchor=surfaceRay(camera,from)
+    Object.assign(next,fallback)
+    if(anchor){
+      for(let i=0;i<8;i++){
+        const ray=surfaceRay(next,to),dyRay=surfaceRay({...next,y:next.y+2},to)
+        if(!ray||!dyRay)break
+        const dLat=anchor.lat-ray.lat,dLon=wrapDelta(anchor.lon-ray.lon,tau)
+        if(Math.hypot(dLat,dLon)<1e-7)break
+        const slope=(dyRay.lat-ray.lat)/2
+        if(Math.abs(slope)<1e-7)break
+        const dy=clamp(dLat/slope,-WORLD_HEIGHT/16,WORLD_HEIGHT/16)
+        next.y+=dy
+        next.x+=(dLon-dy*wrapDelta(dyRay.lon-ray.lon,tau)/2)*WORLD_WIDTH/tau
+      }
+      const ray=surfaceRay(next,to)
+      if(!ray||Math.abs(anchor.lat-ray.lat)>1e-4)Object.assign(next,fallback)
+    }
+  }
+  return {...next,x:mod(next.x,WORLD_WIDTH),y:mod(next.y,2*WORLD_HEIGHT)}
+}
+
 export function cameraVelocity(previous:number,target:number,dt:number){
   const value=target+(previous-target)*Math.exp(-dt*(target?12:17))
   return Math.abs(value)<.08?0:value

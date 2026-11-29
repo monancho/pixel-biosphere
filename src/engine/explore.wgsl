@@ -8,19 +8,26 @@ fn screenSize() -> vec2f { return vec2f(screenWidth, screenHeight); }
 struct TileVertex {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,
-  @location(1) @interpolate(flat) source: vec3f,
+  @location(1) @interpolate(flat) source: vec4f,
   @location(2) @interpolate(flat) world: vec4f,
+  @location(3) @interpolate(flat) edges: vec4f,
+  @location(4) @interpolate(flat) extent: vec2f,
+  @location(5) @interpolate(flat) neighborsA: vec4f,
+  @location(6) @interpolate(flat) neighborsB: vec4f,
 }
 
 @vertex fn tileVertex(
   @builtin(vertex_index) vertex: u32,
   @location(0) rect: vec4f,
-  @location(1) source: vec3f,
+  @location(1) source: vec4f,
   @location(2) world: vec4f,
+  @location(3) edges: vec4f,
+  @location(4) neighborsA: vec4f,
+  @location(5) neighborsB: vec4f,
 ) -> TileVertex {
   let uv = corners[vertex];
   let p = (rect.xy + rect.zw * uv) / screenSize();
-  return TileVertex(vec4f(p * vec2f(2, -2) + vec2f(-1, 1), 0, 1), uv, source, world);
+  return TileVertex(vec4f(p * vec2f(2, -2) + vec2f(-1, 1), 0, 1), uv, source, world, edges, rect.zw, neighborsA, neighborsB);
 }
 
 @group(0) @binding(0) var tiles: texture_2d_array<f32>;
@@ -31,14 +38,25 @@ fn arrivalThreshold(pixel: vec2f) -> f32 {
   return (bayer[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16;
 }
 
-@fragment fn tileFragment(v: TileVertex) -> @location(0) vec4f {
+fn mipAux(v: TileVertex, q: vec2i, size: vec2i, offset: vec2i, layer: i32) -> vec4f {
+  let bounded = clamp(q, vec2i(0), size - 1);
+  if(v.source.w >= 0. && any(q != bounded)){
+    let step = vec2i(sign(vec2f(q - bounded)));
+    let grid = (step.y + 1) * 3 + step.x + 1;
+    let index = grid - select(0, 1, grid > 4);
+    let neighbors = select(v.neighborsA, v.neighborsB, index >= 4);
+    let slot = i32(neighbors[index & 3]);
+    if(slot >= 0){return textureLoad(tiles, q - size * step + offset, slot, 0);}
+  }
+  return textureLoad(tiles, bounded + offset, layer, 0);
+}
+
+fn tileColor(v: TileVertex) -> vec4f {
   let size = vec2i(vec2f(v.source.x, abs(v.source.y)));
   let uv = vec2f(v.uv.x, select(v.uv.y, 1 - v.uv.y, v.source.y < 0));
   let p = clamp(vec2i(floor(uv * vec2f(size))), vec2i(0), size - 1);
   let kind = i32(v.world.z);
   let layer = i32(v.source.z);
-  let threshold = arrivalThreshold(v.position.xy);
-  if(v.world.w < threshold){discard;}
   if(kind >= 4){
     return textureLoad(tiles, p + vec2i(0,select(0,128,kind==5)), layer, 0);
   }
@@ -54,13 +72,34 @@ fn arrivalThreshold(pixel: vec2f) -> f32 {
     let sun = light.sun.xyz;
     let sunStep = vec2f(.76 * sun.x, .55 * sun.z) / (.72 + .54 * max(0., sun.y));
     let stepScale = select(.45, .90, isL1);
-    let s1 = textureLoad(tiles, clamp(p + vec2i(round(sunStep * 3.2 * stepScale)), vec2i(0), size - 1) + vec2i(auxOffsetX, offsetY), layer, 0);
-    let s2 = textureLoad(tiles, clamp(p + vec2i(round(sunStep * 7.8 * stepScale)), vec2i(0), size - 1) + vec2i(auxOffsetX, offsetY), layer, 0);
+    let offset = vec2i(auxOffsetX, offsetY);
+    let s1 = mipAux(v, p + vec2i(round(sunStep * 3.2 * stepScale)), size, offset, layer);
+    let s2 = mipAux(v, p + vec2i(round(sunStep * 7.8 * stepScale)), size, offset, layer);
     let castOcc = select(sat(s1.b * .38 + s2.b * .22), sat(max(s1.b, s1.g) * .68 + max(s2.b, s2.g) * .42), isL1);
     let w = v.world.xy + vec2f(p) * select(4., 2., isL1);
     return vec4f(mipColor(color.rgb, aux, castOcc, w, v.position.xy - .5, isL1), color.a * .5);
   }
   return textureLoad(tiles, p, layer, 0);
+}
+
+@fragment fn tileFragment(v: TileVertex) -> @location(0) vec4f {
+  if(v.world.w < arrivalThreshold(v.position.xy)){discard;}
+  let color = tileColor(v);
+  if(v.source.w < 0.){return color;}
+  var opacity = v.source.w;
+  if(any(v.edges < vec4f(opacity))){
+    let d = vec4f(v.uv, 1. - v.uv) * v.extent.xyxy;
+    // 경계 폭을 세계 좌표에 고정해 스크롤 중에도 이음새가 직선으로 드러나지 않게 한다.
+    let uv = vec2f(v.uv.x, select(v.uv.y, 1. - v.uv.y, v.source.y < 0.));
+    let world = v.world.xy + uv * 256.;
+    let bend = sin(world.yx * .04) + .5 * sin(world.yx * .087);
+    let width = min(vec2f(48.) + 9. * bend, v.extent * .6);
+    let edge = mix(v.edges, vec4f(opacity), smoothstep(vec4f(0.), width.xyxy, d));
+    opacity = min(opacity, min(min(edge.x, edge.y), min(edge.z, edge.w)));
+  }
+  // RGBA8 알파의 상위 비트는 전역 조명이 필요한 지역 조각을 표시한다.
+  let marker = select(0., 128., color.a > .75);
+  return vec4f(color.rgb, (marker + 127. * opacity) / 255.);
 }
 
 @vertex fn screenVertex(@builtin(vertex_index) vertex: u32) -> @builtin(position) vec4f {
@@ -87,6 +126,30 @@ fn regionColor(address: vec2f, layer: i32, pixel: vec2f) -> vec4f {
   return textureLoad(regionTiles, p + vec2i(0, offset), i32(slot.x - 1u), 0);
 }
 
+fn localOpacity(color: vec4f) -> f32 {
+  return clamp((color.a * 255. - select(0., 128., color.a > .5)) / 127., 0., 1.);
+}
+
+fn localTerrain(pixel: vec2f, p: vec2i, ray: vec3f) -> vec4f {
+  let a = textureLoad(fine, p, 0);
+  let weightA = (1. - blend.x) * localOpacity(a);
+  if(weightA >= 1.){return globeWeather(a, pixel, ray, a.a > .5);}
+  let b = textureLoad(coarse, p, 0);
+  let weightB = blend.x * localOpacity(b);
+  var rgb = vec3f(0.);
+  if(weightA > 0.){rgb += weightA * globeWeather(a, pixel, ray, a.a > .5).rgb;}
+  if(weightB > 0.){rgb += weightB * globeWeather(b, pixel, ray, b.a > .5).rgb;}
+  let gap = 1. - (weightA + weightB);
+  if(gap > .00001){
+    var base = vec4f(0.);
+    if(blend.z > 2.5){base = textureLoad(fallbackTiles, p, 0);}
+    if(base.a > 0.){base = globeWeather(base, pixel, ray, base.a > .75);}
+    else{base = globeWeather(globeColor(pixel, ray, true), pixel, ray, false);}
+    rgb += gap * base.rgb;
+  }
+  return vec4f(rgb, 1.);
+}
+
 fn terrainFrame(pixel: vec2f) -> vec4f {
   var ray: vec3f;
   if(globe.surface.x < 1.){
@@ -94,8 +157,9 @@ fn terrainFrame(pixel: vec2f) -> vec4f {
   }else{
     ray = flatNormal(flatAddress(pixel));
   }
-  if(globe.camera.z >= globalLevel){return globeWeather(globeColor(pixel, ray), pixel, ray, false);}
+  if(globe.camera.z >= globalLevel){return globeWeather(globeColor(pixel, ray, false), pixel, ray, false);}
   let p = vec2i(pixel);
+  if(blend.z > 1.5){return localTerrain(pixel, p, ray);}
   let threshold = (bayer[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16;
   let sphereTiles = globe.fallbackAngle.w > .5;
   var address: vec2f;
@@ -107,7 +171,7 @@ fn terrainFrame(pixel: vec2f) -> vec4f {
       else{color = textureLoad(fallbackTiles, p, 0);}
       if(color.a > 0.){return globeWeather(color, pixel, ray, color.a > .75);}
     }
-    return globeWeather(globeColor(pixel, ray), pixel, ray, false);
+    return globeWeather(globeColor(pixel, ray, false), pixel, ray, false);
   }
   var a: vec4f;
   var b: vec4f;
@@ -121,7 +185,7 @@ fn terrainFrame(pixel: vec2f) -> vec4f {
   let upperIsGlobe = globe.camera.z > globalLevel - 1. && globe.camera.z < globalLevel;
   let useB = (b.a > 0 || upperIsGlobe) && (a.a == 0 || blend.x > threshold);
   let color = select(a, b, useB);
-  if(color.a == 0.){return globeWeather(globeColor(pixel, ray), pixel, ray, false);}
+  if(color.a == 0.){return globeWeather(globeColor(pixel, ray, false), pixel, ray, false);}
   // 근경과 근경 축소본은 자체 조명까지 합성해 반투명 표식으로 전달한다.
   return globeWeather(color, pixel, ray, color.a > .75);
 }

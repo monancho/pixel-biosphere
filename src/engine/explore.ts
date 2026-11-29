@@ -2,6 +2,7 @@ import {createRenderer,type DrawTile} from './renderer.ts'
 import {createPointerTrail} from './field-frame.ts'
 import {bakePool,type Arrival,type Demand} from './bake-pool.ts'
 import {cameraFlight,cameraVelocity,zoomAtCursor} from './camera-motion.ts'
+import {exploreDrag} from './explore-drag.ts'
 import {DAY_SECONDS,loadWeather,weatherControls} from './weather-controls.ts'
 import {exploreAmbience} from './audio-ambience.ts'
 import {planetHour} from './field-frame.ts'
@@ -10,12 +11,12 @@ import {demoAtlas,validDemoAtlas} from './demo-data.ts'
 import {demoCodeVersion,demoSeed,demoSites} from './demo-format.ts'
 import {tileStore} from './tile-store.ts'
 import {ATLAS_FALLBACK_LEVEL,MORPH_END,longitudeScale,sourceMix} from './globe-frame.ts'
-import {CAPTURE_TILE_CAPACITY,CAPTURE_VIEW,TILE_CAPACITY,fitsFieldMips,terrainViewTiles,viewTiles} from './explore-view.ts'
+import {CAPTURE_TILE_CAPACITY,CAPTURE_VIEW,TILE_CAPACITY,fitsFieldMips,terrainEdges,terrainLookahead,terrainViewTiles,viewTiles} from './explore-view.ts'
 import {seedHash} from '../core/random.ts'
 import {
   ARRIVAL_MS,BAKED_REGION,GLOBAL_REGION,GLOBE_LEVEL,LAST_REGION,REGION_COLUMNS,REGION_COUNT,TILE,WORLD_LAYOUT,
   VIEW_WIDTH,VIEW_HEIGHT,WORLD_WIDTH,WORLD_HEIGHT,density,regionCovered,regionSide,
-  jobId,mod,sites,surfacePoint,type BakeJob,type Camera,type Rect,
+  jobId,mod,sites,surfacePoint,tileKey,type BakeJob,type Camera,type Rect,
 } from './grid.ts'
 import './explore.css'
 import zoomPreview from './demo-zoom.gif?url'
@@ -36,6 +37,8 @@ const moves={
 }
 const controls=new Set([...Object.values(moves).flat(),'Shift','e','q'])
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x))
+const initialFieldBakeMs=5900
+const mipNeighborOffsets=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]
 const pressed=(list:string[])=>list.some(key=>keys.has(key))
 const formatNumber=new Intl.NumberFormat('en-US').format
 const numberParam=(key:string,fallback:number)=>{
@@ -213,6 +216,9 @@ async function start(){
   let worldChange:{seed:string;destination:Camera;phase:'prepare'|'captured'|'descent';at:number;cancel?:()=>void;error?:string}|undefined
   let worldMix=1
   let screenReady=false,fallbackLevel:number|undefined,arrivalAt:number|undefined
+  let localBaseLevel:number|undefined
+  const localArrivals=new Map<string,number>()
+  let fieldBakeMs=initialFieldBakeMs
   let zoomAt=performance.now(),last=zoomAt
   const progress=document.createElement('output')
   progress.id='region-progress'
@@ -229,6 +235,9 @@ async function start(){
     if(arrival.job.key.seed===seed){
       queued.set(arrival.id,arrival)
       dirty=true
+      if(!capture&&arrival.source==='worker'&&arrival.job.key.level===0){
+        fieldBakeMs+=(arrival.result.setupMs+arrival.result.bakeMs-fieldBakeMs)*.25
+      }
     }
     const {result}=arrival
     metric('arrival',{id:arrival.id,kind:arrival.job.kind,source:arrival.source,
@@ -246,6 +255,8 @@ async function start(){
     prebakedAtlas=false
     atlasSince=undefined;mipSince.clear()
     fallbackLevel=arrivalAt=undefined
+    localBaseLevel=undefined;localArrivals.clear()
+    fieldBakeMs=initialFieldBakeMs
     surveyAt=performance.now()
     const epoch=++surveyEpoch
     const useDemo=Boolean(storage&&seed===demoSeed)
@@ -300,13 +311,14 @@ async function start(){
     worldChange?.cancel?.()
     flight=worldChange=undefined;worldMix=1;place.selectedIndex=worldPlaces.findIndex(site=>site.seed===seed);dirty=true
   }
-  const commandZoom=(to:number)=>{cancelFlight();target=to;wheelGoal=undefined;zoomAt=performance.now();dirty=true}
+  const commandZoom=(to:number)=>{cancelFlight();drag?.stop();target=to;wheelGoal=undefined;zoomAt=performance.now();dirty=true}
   document.querySelector('#globe')!.addEventListener('click',()=>commandZoom(GLOBE_LEVEL))
   document.querySelector('#ground')!.addEventListener('click',()=>commandZoom(0))
   place.addEventListener('change',()=>{
     const choice=place.selectedIndex,site=places[choice]
     const destination={x:site.x,y:site.y,level:worldChange?.destination.level??Math.round(camera.level)}
     cancelFlight()
+    drag?.stop()
     place.selectedIndex=choice
     if(site.seed===seed){
       const path=cameraFlight({...camera},destination)
@@ -327,10 +339,11 @@ async function start(){
     if(!controls.has(key)||(event.target instanceof HTMLElement&&event.target.matches('select,input')))return
     event.preventDefault();keys.add(key)
     cancelFlight()
+    if(key!=='Shift')drag?.stop()
     if(key==='e'||key==='q'){target=wheelGoal=undefined}
   })
   addEventListener('keyup',event=>keys.delete(event.key.length===1?event.key.toLowerCase():event.key))
-  addEventListener('blur',()=>keys.clear())
+  addEventListener('blur',()=>{keys.clear();drag?.stop()})
   function dispose(){pool.dispose();stopWeather?.();worldChange?.cancel?.();ambience?.dispose()}
   addEventListener('pagehide',event=>{if(!event.persisted)dispose()})
   canvas.addEventListener('wheel',event=>{
@@ -340,6 +353,7 @@ async function start(){
     const delta=clamp(event.deltaY*unit,-120,120)
     if(delta){
       cancelFlight()
+      drag?.stop()
       const rect=canvas.getBoundingClientRect()
       cursor={x:(event.clientX-rect.left)*VIEW_WIDTH/rect.width-VIEW_WIDTH/2,
         y:(event.clientY-rect.top)*VIEW_HEIGHT/rect.height-VIEW_HEIGHT/2}
@@ -351,17 +365,23 @@ async function start(){
   const pointerTrail=createPointerTrail()
   let pointerWasActive=false
   canvas.style.touchAction='none'
+  const drag=capture?undefined:exploreDrag(canvas,camera,()=>{
+    cancelFlight()
+    target=wheelGoal=undefined
+    velocity={x:0,y:0}
+    zoomAt=performance.now();dirty=true
+  },()=>pointerTrail.up())
   const pointerPos=(event:PointerEvent)=>{
     const rect=canvas.getBoundingClientRect()
     return {x:(event.clientX-rect.left)*VIEW_WIDTH/rect.width,y:(event.clientY-rect.top)*VIEW_HEIGHT/rect.height}
   }
   canvas.addEventListener('pointerdown',event=>{
-    if(camera.level>=1)return
+    if(camera.level>=1||drag?.dragging())return
     const pos=pointerPos(event)
     pointerTrail.down(event.pointerId,pos.x,pos.y)
   },{passive:true})
   canvas.addEventListener('pointermove',event=>{
-    if(camera.level>=1)return
+    if(camera.level>=1||drag?.dragging())return
     const pos=pointerPos(event)
     pointerTrail.move(event.pointerId,pos.x,pos.y)
   },{passive:true})
@@ -385,8 +405,9 @@ async function start(){
     const x=Number(pressed(moves.right))-Number(pressed(moves.left))
     const y=Number(pressed(moves.down))-Number(pressed(moves.up))
     const speed=96*(keys.has('Shift')?4:1)/Math.max(1,Math.hypot(x,y))
-    velocity.x=cameraVelocity(velocity.x,x*speed,dt)
-    velocity.y=cameraVelocity(velocity.y,y*speed,dt)
+    const keyX=x*speed,keyY=y*speed
+    velocity.x=cameraVelocity(velocity.x,keyX,dt)
+    velocity.y=cameraVelocity(velocity.y,keyY,dt)
     const moving=velocity.x!==0||velocity.y!==0
     const zoom=Number(keys.has('q'))-Number(keys.has('e'))
     let captureWorld=false
@@ -416,7 +437,7 @@ async function start(){
       Object.assign(camera,flight.path.sample(ratio*ratio*(3-2*ratio)))
       if(ratio===1)flight=undefined
       dirty=true
-    }else if(moving){
+    }else if(!drag?.step(dt)&&!drag?.active()&&moving){
       const scale=2**camera.level*dt
       camera.x=mod(camera.x+velocity.x*scale,WORLD_WIDTH)
       camera.y=mod(camera.y+velocity.y*scale,2*WORLD_HEIGHT)
@@ -432,7 +453,7 @@ async function start(){
       const level=Math.abs(diff)<.003?to:camera.level+diff*(1-Math.exp(-13*dt))
       if(camera.level!==level){Object.assign(camera,zoomAtCursor(camera,level,cursor));dirty=true}
       if(idle&&level===to)wheelGoal=undefined
-    }else if(!flight&&!worldChange&&(target!==undefined||(!moving&&now-zoomAt>=220&&camera.level%1!==0))){
+    }else if(!flight&&!worldChange&&(target!==undefined||(!moving&&!drag?.active()&&now-zoomAt>=220&&camera.level%1!==0))){
       const to=target??Math.round(camera.level),diff=to-camera.level
       const step=clamp(diff*(1-Math.exp(-9*dt)),-5*dt,5*dt)
       camera.level=Math.abs(diff)<.004?to:camera.level+step
@@ -446,7 +467,13 @@ async function start(){
     pointerWasActive=pointerNow
     if(near&&field.wind())windTime+=dt
     const redraw=dirty
-    if(redraw)draw(velocity.x,velocity.y,now)
+    if(redraw){
+      const gesture=drag?.velocity(now)
+      const panning=gesture&&(drag?.active()||gesture.x||gesture.y)
+      const mx=panning?gesture.x*longitudeScale(camera):keyX||velocity.x
+      const my=panning?gesture.y:keyY||velocity.y
+      draw(mx,my,now)
+    }
     const weatherDue=redraw||!atmosphere||ticking&&now-weatherAt>=33
     if(screenReady&&(weatherDue||near&&(field.waves()||field.wind()||pointerRedraw))){
       if(near&&field.waves())waterTime+=dt
@@ -493,6 +520,9 @@ async function start(){
   function draw(mx:number,my:number,now:number){
     let uploads=0,coarseUploads=0
     const lower=Math.floor(camera.level),upper=Math.ceil(camera.level),blend=camera.level-lower
+    const local=!capture&&camera.level<3
+    const sprint=local&&keys.has('Shift')&&Math.hypot(mx,my)>=250
+    for(const [id,at] of localArrivals)if(now-at>=ARRIVAL_MS)localArrivals.delete(id)
     for(const [id,{job,result}] of queued){
       if(result.region){
         const {key}=job,{base,detail,bytes}=result.region
@@ -512,6 +542,10 @@ async function start(){
         }
       }else if(result.pixels){
         if(uploads>=2)continue
+        if(!capture&&job.key.level===0){
+          if(!gpu!.hasMip(id))localArrivals.set(id+':mip',now)
+          if('field' in result.pixels&&!gpu!.hasField(id))localArrivals.set(id,now)
+        }
         gpu!.upload(id,result.pixels)
         uploads='field' in result.pixels?2:uploads+1
       }
@@ -606,7 +640,7 @@ async function start(){
       for(const {key,rect,flip} of viewTiles(seed,0,at,longitudeScale(at),view)){
         const job={kind:'tile',key,mipOnly:true,cachedOnly} as const,id=jobId(job)
         if(gpu!.hasMip(id))drawTiles.push({id,rect,flip,width:mipSize,rows:mipSize,
-          field:{left:key.x*TILE,top:key.y*TILE,level}})
+          cell:key,field:{left:key.x*TILE,top:key.y*TILE,level}})
         else{
           pending++
           if(!queued.has(id))missing.push({job,priority:centerDistance(rect)+60})
@@ -616,7 +650,7 @@ async function start(){
     }
     const tileCapacity=capture?CAPTURE_TILE_CAPACITY:TILE_CAPACITY
     const layer=(level:number,priority:number)=>{
-      if(!useMips||(level!==1&&level!==2))return terrainLayer(level,camera,priority)
+      if(!useMips||(level!==1&&level!==2))return terrainLayer(level,camera,priority,sprint&&level===0)
       if(!fitsFieldMips(camera,view,tileCapacity)){
         mipSince.delete(level)
         mipSource.push(level+':region')
@@ -624,6 +658,17 @@ async function start(){
       }
       const {drawTiles,missing,pending}=fieldMips(level,camera)
       mipCount+=drawTiles.length;mipMissing+=pending
+      if(local){
+        for(const tile of drawTiles){
+          const {x,y}=tile.cell!
+          tile.neighbors=mipNeighborOffsets.map(([dx,dy])=>jobId({kind:'tile',key:tileKey(seed,0,x+dx,y+dy)}))
+        }
+        missing.sort((a,b)=>a.priority-b.priority)
+        demands.push(...missing.slice(0,4).map(d=>({priority:priority+d.priority-60,
+          job:lower===0||sprint?{...d.job,cachedOnly:true}:d.job})))
+        mipSource.push(level+':'+(pending?(drawTiles.length?'partial':'loading'):'mip'))
+        return {drawTiles,complete:pending===0}
+      }
       if(capture){
         missing.sort((a,b)=>a.priority-b.priority)
         demands.push(...missing.slice(0,4))
@@ -664,7 +709,55 @@ async function start(){
       return terrainLayer(level,at,priority,cachedOnly)
     }
     let fallback:DrawTile[]=[],arrival=1
-    if(!capture&&lower<GLOBAL_REGION){
+    if(local){
+      fallbackLevel=arrivalAt=undefined
+      const prepare=(tiles:DrawTile[])=>{
+        for(const tile of tiles){
+          const id=tile.id+(tile.field?.level?':mip':'')
+          const at=localArrivals.get(id)
+          const t=at===undefined?1:clamp((now-at)/ARRIVAL_MS,0,1)
+          tile.opacity=t*t*(3-2*t)
+          arrival=Math.min(arrival,tile.opacity)
+        }
+        for(const tile of tiles)tile.edges=terrainEdges(tile,tiles,view)
+      }
+      prepare(fine.drawTiles)
+      if(upper!==lower)prepare(coarse.drawTiles)
+      const base=Math.max(1,lower),candidates=new Map<number,ReturnType<typeof region>>()
+      // 앞쪽 근경이 워커를 쓰는 동안에도 가까운 지역 지형을 같은 좌표에 확보한다.
+      for(const level of [base,base+1,BAKED_REGION]){
+        candidates.set(level,region(level,camera,level===base?1:level===base+1?3:6))
+      }
+      if(!complete||arrival<1){
+        const previous=localBaseLevel===undefined?undefined:candidates.get(localBaseLevel)
+        if(previous?.complete)fallback=previous.drawTiles
+        else{
+          localBaseLevel=undefined
+          for(const [level,candidate] of candidates){
+            if(!candidate.complete)continue
+            fallback=candidate.drawTiles;localBaseLevel=level;break
+          }
+        }
+      }else localBaseLevel=undefined
+      if(arrival<1)dirty=true
+      if(!complete)arrival=0
+      // 달리는 동안 이미 지나갈 조각은 저장본만 찾고, 비싼 굽기는 도착할 시야에 쓴다.
+      const lead=sprint?clamp((fieldBakeMs+300)/1000,.65,6.4):0
+      const forecasts=terrainLookahead(camera,mx,my,Math.max(3.2,lead+1.45))
+      for(const ahead of forecasts){
+        const priority=8+ahead.seconds*4
+        if(lower===0)region(0,ahead.camera,priority,ahead.seconds<lead)
+        else if(useMips&&(lower===1||lower===2)&&fitsFieldMips(ahead.camera,view,tileCapacity)){
+          const mip=fieldMips(lower,ahead.camera,ahead.seconds<lead)
+          demands.push(...mip.missing.map(d=>({...d,priority:priority+d.priority-60})))
+        }
+        if(ahead.seconds<=3.25){
+          region(base,ahead.camera,5+ahead.seconds*2)
+          region(base+1,ahead.camera,4+ahead.seconds*2)
+        }
+        region(BAKED_REGION,ahead.camera,2+ahead.seconds*.4)
+      }
+    }else if(!capture&&lower<GLOBAL_REGION){
       if(!complete){
         arrivalAt=undefined;arrival=0;fallbackLevel=GLOBAL_REGION
         for(let level=lower+1;level<GLOBAL_REGION;level++){
@@ -685,7 +778,7 @@ async function start(){
         }else fallbackLevel=arrivalAt=undefined
       }
     }else fallbackLevel=arrivalAt=undefined
-    if((mx||my)&&lower<=GLOBAL_REGION){
+    if(!local&&(mx||my)&&lower<=GLOBAL_REGION){
       const ahead=2**camera.level*190/Math.hypot(mx,my)
       terrainLayer(lower,{...camera,x:camera.x+mx*ahead,y:camera.y+my*ahead},30)
       if(upper!==lower&&upper<=GLOBAL_REGION)terrainLayer(upper,{...camera,x:camera.x+mx*ahead,y:camera.y+my*ahead},40)
@@ -696,13 +789,15 @@ async function start(){
       terrainLayer(destination.level,destination,12)
       if(destination.level<BAKED_REGION)terrainLayer(BAKED_REGION,destination,6)
     }
-    if(upper===lower&&complete){
+    if(!local&&upper===lower&&complete){
       if(lower>0&&!(useMips&&lower===1))terrainLayer(lower-1,camera,50)
       if(upper<LAST_REGION)terrainLayer(upper+1,camera,55)
     }
-    screenReady=globeReady||regional||fallback.length>0||complete
+    screenReady=globeReady||regional||fallback.length>0||complete||local&&fine.drawTiles.length>0
     captureTilesReady=complete
-    gpu!.setTiles(complete?fine.drawTiles:[],complete&&upper!==lower?coarse.drawTiles:[],fallback,blend,arrival,camera.level)
+    const composite=local&&(camera.level!==0||arrival<1)
+    if(local&&!composite)for(const tile of fine.drawTiles)tile.opacity=undefined
+    gpu!.setTiles(complete||local?fine.drawTiles:[],(complete||local)&&upper!==lower?coarse.drawTiles:[],fallback,blend,arrival,camera.level,composite)
     pool.update(demands)
 
     const surface=surfacePoint(camera.x,camera.y)
@@ -711,10 +806,11 @@ async function start(){
     const caption=label+' · x '+formatNumber(surface.x)+' · y '+formatNumber(surface.y)
     if(position.value!==caption)position.value=caption
     const state=complete?'ready':'loading'
-    const source=arrival===1?'target':arrival>0?'dither':fallbackLevel===GLOBAL_REGION?
+    const source=arrival===1?'target':local?(arrival>0?'blend':localBaseLevel===undefined?'planet':'L'+localBaseLevel):arrival>0?'dither':fallbackLevel===GLOBAL_REGION?
       atlasMix===1?'planet':'albedo':'L'+fallbackLevel
     if(complete)delete root.dataset.bakeError
-    status(complete?'':root.dataset.bakeError?'Could not load terrain tiles. Retrying…':'Loading nearby terrain…')
+    status(complete?'':root.dataset.bakeError?'Could not load terrain tiles. Retrying…':
+      local&&fallback.length?'':'Loading nearby terrain…')
     if(root.dataset.state!==state||root.dataset.level!==camera.level.toFixed(3)||root.dataset.terrainSource!==source||
       root.dataset.seed!==seed||worldMix<1){
       metric('frame',{state,level:camera.level,seed,x:surface.x,y:surface.y,source,worldMix,screenReady})
